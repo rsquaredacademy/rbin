@@ -55,7 +55,7 @@ How does account balance relate to taking up a term deposit?
 ```{r quantile, fig.alt = "Line chart of weight of evidence across five account-balance bins. The line falls from 0.58 in the lowest bin to -0.41 in the highest."}
 bins <- rbin_quantiles(mbank, y, balance, 5)
 bins$bins[, c("cut_point", "bin_count", "good", "bad", "woe")]
-round(sum(bins$bins$iv), 2)
+round(sum(bins$bins$iv), 3)
 plot(bins)
 ```
 
@@ -67,11 +67,11 @@ bins hold 901 to 907 customers each.
   with a larger share of non-subscribers than subscribers; a negative value
   marks the reverse.
 - **Information value (IV)** adds up how much the bins separate the two
-  outcomes. As a guide, values under 0.02 are weak, 0.1 to 0.3 medium, and
-  above 0.3 strong.
+  outcomes. As a guide, values under 0.02 are not useful, 0.02 to 0.1 weak,
+  0.1 to 0.3 medium, and above 0.3 strong.
 
 WoE falls from 0.58 to -0.41 across the bins, so larger balances go with more
-subscriptions. IV is 0.1, at the low end of the medium range.
+subscriptions. IV is 0.095, at the top of the weak range.
 
 ### Set your own cut points
 
@@ -80,11 +80,11 @@ What if the bank wants bins at zero, 500 and 1,500 euros?
 ```{r manual}
 bins_manual <- rbin_manual(mbank, y, balance, c(0, 500, 1500))
 bins_manual$bins[, c("cut_point", "bin_count", "good", "bad", "woe")]
-round(sum(bins_manual$bins$iv), 2)
+round(sum(bins_manual$bins$iv), 3)
 ```
 
 The manual bins keep the same direction: WoE falls from 0.88 below zero to
--0.34 at 1,500 or more. IV is 0.09, close to the 0.1 from quantile bins.
+-0.34 at 1,500 or more. IV is 0.088, close to the 0.095 from quantile bins.
 
 ```{r create}
 scored <- rbin_create(mbank, balance, bins_manual)
@@ -101,11 +101,11 @@ Do customers with a housing loan respond differently?
 ```{r factor}
 bins_factor <- rbin_factor(mbank, y, housing)
 bins_factor$bins[, c("level", "bin_count", "good", "bad", "woe")]
-round(sum(bins_factor$bins$iv), 2)
+round(sum(bins_factor$bins$iv), 3)
 ```
 
 Customers without a housing loan have a negative WoE (-0.39), so they
-subscribe more often than their share suggests. IV is 0.16, in the medium
+subscribe more often than their share suggests. IV is 0.159, in the medium
 range.
 
 ## Learn more
@@ -114,6 +114,7 @@ range.
 - Vignettes:
   - [Introduction to rbin](https://rbin.rsquaredacademy.com/articles/introduction.html)
 - [NEWS](https://rbin.rsquaredacademy.com/news/index.html)
+- Addins for manual binning: `rbinAddin()` and `rbinFactorAddin()`
 
 ## Getting help and contributing
 

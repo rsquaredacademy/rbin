@@ -49,8 +49,8 @@ bins$bins[, c("cut_point", "bin_count", "good", "bad", "woe")]
 #> 3     < 715       907  104 803 -0.003042451
 #> 4    < 1804       904  111 793 -0.080713246
 #> 5   >= 1804       905  147 758 -0.406755467
-round(sum(bins$bins$iv), 2)
-#> [1] 0.1
+round(sum(bins$bins$iv), 3)
+#> [1] 0.095
 plot(bins)
 ```
 
@@ -64,11 +64,11 @@ five bins hold 901 to 907 customers each.
   marks a bin with a larger share of non-subscribers than subscribers; a
   negative value marks the reverse.
 - **Information value (IV)** adds up how much the bins separate the two
-  outcomes. As a guide, values under 0.02 are weak, 0.1 to 0.3 medium,
-  and above 0.3 strong.
+  outcomes. As a guide, values under 0.02 are not useful, 0.02 to 0.1
+  weak, 0.1 to 0.3 medium, and above 0.3 strong.
 
 WoE falls from 0.58 to -0.41 across the bins, so larger balances go with
-more subscriptions. IV is 0.1, at the low end of the medium range.
+more subscriptions. IV is 0.095, at the top of the weak range.
 
 ### Set your own cut points
 
@@ -82,12 +82,12 @@ bins_manual$bins[, c("cut_point", "bin_count", "good", "bad", "woe")]
 #> 2     < 500      1971  198 1773  0.14515501
 #> 3    < 1500      1081  132  949 -0.07439939
 #> 4   >= 1500      1094  168  926 -0.34009601
-round(sum(bins_manual$bins$iv), 2)
-#> [1] 0.09
+round(sum(bins_manual$bins$iv), 3)
+#> [1] 0.088
 ```
 
 The manual bins keep the same direction: WoE falls from 0.88 below zero
-to -0.34 at 1,500 or more. IV is 0.09, close to the 0.1 from quantile
+to -0.34 at 1,500 or more. IV is 0.088, close to the 0.095 from quantile
 bins.
 
 ``` r
@@ -110,12 +110,12 @@ bins_factor$bins[, c("level", "bin_count", "good", "bad", "woe")]
 #>   level bin_count good  bad        woe
 #> 1   yes      2567  203 2364  0.4078981
 #> 2    no      1954  314 1640 -0.3939477
-round(sum(bins_factor$bins$iv), 2)
-#> [1] 0.16
+round(sum(bins_factor$bins$iv), 3)
+#> [1] 0.159
 ```
 
 Customers without a housing loan have a negative WoE (-0.39), so they
-subscribe more often than their share suggests. IV is 0.16, in the
+subscribe more often than their share suggests. IV is 0.159, in the
 medium range.
 
 ## Learn more
@@ -125,6 +125,7 @@ medium range.
   - [Introduction to
     rbin](https://rbin.rsquaredacademy.com/articles/introduction.html)
 - [NEWS](https://rbin.rsquaredacademy.com/news/index.html)
+- Addins for manual binning: `rbinAddin()` and `rbinFactorAddin()`
 
 ## Getting help and contributing
 
