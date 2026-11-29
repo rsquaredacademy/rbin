@@ -1,5 +1,7 @@
 # rbin (development version)
 
+* The README has a new quick example on the `mbank` bank marketing data, with
+  real output.
 * Numeric binning methods and `rbin_create()` treat a one-column matrix
   predictor, such as `scale(mbank["age"])`, as its underlying vector, keeping
   the numeric or character type. Matrices with more than one column are

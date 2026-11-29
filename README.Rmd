@@ -9,130 +9,120 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   fig.path = "tools/README-",
-  out.width = "100%"
+  out.width = "100%",
+  fig.width = 7,
+  fig.height = 4
 )
 ```
+
 # rbin
 
-> Tools for binning data
-
 <!-- badges: start -->
-[![CRAN_Status_Badge](https://www.r-pkg.org/badges/version/rbin)](https://cran.r-project.org/package=rbin) 
+[![CRAN status](https://www.r-pkg.org/badges/version/rbin)](https://CRAN.R-project.org/package=rbin)
 [![R-CMD-check](https://github.com/rsquaredacademy/rbin/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/rsquaredacademy/rbin/actions/workflows/R-CMD-check.yaml)
-[![Coverage status](https://codecov.io/gh/rsquaredacademy/rbin/branch/master/graph/badge.svg)](https://app.codecov.io/github/rsquaredacademy/rbin?branch=master) 
+[![Codecov test coverage](https://codecov.io/gh/rsquaredacademy/rbin/branch/develop/graph/badge.svg)](https://app.codecov.io/gh/rsquaredacademy/rbin?branch=develop)
 <!-- badges: end -->
+
+rbin helps analysts bin numeric and categorical customer data, with weight of evidence and information value.
 
 ## Installation
 
-```{r cran-installation, eval = FALSE}
-# Install rbin from CRAN
+```{r installation, eval = FALSE}
+# Release version from CRAN
 install.packages("rbin")
 
-# Or the development version from GitHub
-# install.packages("devtools")
-devtools::install_github("rsquaredacademy/rbin")
+# Development version from GitHub
+# install.packages("pak")
+pak::pak("rsquaredacademy/rbin")
 ```
 
-## Addins
+## Quick example
 
-rbin includes two addins for manually binning data:
-
-- `rbinAddin()`
-- `rbinFactorAddin()`
-
-## Usage
-
-```{r, echo=FALSE, message=FALSE}
+```{r library, echo = FALSE, message = FALSE, warning = FALSE}
 library(rbin)
 ```
 
-### Manual Binning
+The examples use `mbank`, a bank marketing data set from a Portuguese bank
+(Moro et al., 2014; see `?mbank`). Each row is a customer. `y` is 1 when the
+customer subscribed to a term deposit, a savings product held for a fixed term.
+
+rbin calls the event (a subscriber here) a good, and the other outcome a bad.
+
+### Bin a numeric predictor
+
+How does account balance relate to taking up a term deposit?
+
+```{r quantile, fig.alt = "Line chart of weight of evidence across five account-balance bins. The line falls from 0.58 in the lowest bin to -0.41 in the highest."}
+bins <- rbin_quantiles(mbank, y, balance, 5)
+bins$bins[, c("cut_point", "bin_count", "good", "bad", "woe")]
+round(sum(bins$bins$iv), 2)
+plot(bins)
+```
+
+Quantile bins split the customers into groups of roughly equal size; the five
+bins hold 901 to 907 customers each.
+
+- **Weight of evidence (WoE)** compares each bin's share of subscribers with
+  its share of non-subscribers on a log scale. A positive value marks a bin
+  with a larger share of non-subscribers than subscribers; a negative value
+  marks the reverse.
+- **Information value (IV)** adds up how much the bins separate the two
+  outcomes. As a guide, values under 0.02 are weak, 0.1 to 0.3 medium, and
+  above 0.3 strong.
+
+WoE falls from 0.58 to -0.41 across the bins, so larger balances go with more
+subscriptions. IV is 0.1, at the low end of the medium range.
+
+### Set your own cut points
+
+What if the bank wants bins at zero, 500 and 1,500 euros?
 
 ```{r manual}
-bins <- rbin_manual(mbank, y, age, c(29, 31, 34, 36, 39, 42, 46, 51, 56))
-bins 
-
-# plot
-plot(bins)
+bins_manual <- rbin_manual(mbank, y, balance, c(0, 500, 1500))
+bins_manual$bins[, c("cut_point", "bin_count", "good", "bad", "woe")]
+round(sum(bins_manual$bins$iv), 2)
 ```
 
-### Combine Factor Levels
+The manual bins keep the same direction: WoE falls from 0.88 below zero to
+-0.34 at 1,500 or more. IV is 0.09, close to the 0.1 from quantile bins.
+
+```{r create}
+scored <- rbin_create(mbank, balance, bins_manual)
+colSums(scored[grep("^balance_", names(scored))])
+```
+
+`rbin_create()` adds one 0/1 column per bin. Each column sum matches its bin
+count, so the bins are ready for a model.
+
+### Bin a categorical predictor
+
+Do customers with a housing loan respond differently?
 
 ```{r factor}
-# combine levels
-upper <- c("secondary", "tertiary")
-out <- rbin_factor_combine(mbank, education, upper, "upper")
-table(out$education)
-
-# bins
-bins <- rbin_factor(out, y, education)
-bins 
-
-# plot
-plot(bins)
+bins_factor <- rbin_factor(mbank, y, housing)
+bins_factor$bins[, c("level", "bin_count", "good", "bad", "woe")]
+round(sum(bins_factor$bins$iv), 2)
 ```
 
-### Quantile Binning
+Customers without a housing loan have a negative WoE (-0.39), so they
+subscribe more often than their share suggests. IV is 0.16, in the medium
+range.
 
-```{r quantile}
-bins <- rbin_quantiles(mbank, y, age, 10)
-bins 
+## Learn more
 
-# plot
-plot(bins)
-```
+- [Documentation site](https://rbin.rsquaredacademy.com)
+- Vignettes:
+  - [Introduction to rbin](https://rbin.rsquaredacademy.com/articles/introduction.html)
+- [NEWS](https://rbin.rsquaredacademy.com/news/index.html)
 
-### Equal Frequency Binning
+## Getting help and contributing
 
-Equal-frequency bins keep tied values together. Each empirical quantile and
-all values tied with it stay in the lower group; the next distinct value starts
-the next group. Sizes are approximate, and a message reports fewer bins when
-ties collapse cuts. Dummy counts match the non-missing training summary.
+**Help:** open an [issue](https://github.com/rsquaredacademy/rbin/issues) with a minimal reproducible example, built with [reprex](https://reprex.tidyverse.org/).
 
-```{r equal_freq}
-bins <- rbin_equal_freq(mbank, y, age, 10)
-bins
-colSums(rbin_create(mbank, age, bins)[-seq_along(mbank)])
+**Contributing:** read the [contributing guide](https://github.com/rsquaredacademy/rbin/blob/develop/.github/CONTRIBUTING.md).
 
-# plot
-plot(bins)
-```
+**Code of Conduct:** Please note that the rbin project is released with a [Contributor Code of Conduct](https://rbin.rsquaredacademy.com/CODE_OF_CONDUCT.html). By contributing to this project, you agree to abide by its terms.
 
-### Winsorized Binning
-
-```{r winsorize}
-bins <- rbin_winsorize(mbank, y, age, 10, winsor_rate = 0.05)
-bins 
-
-# plot
-plot(bins)
-```
-
-### Equal Length Binning
-
-```{r equal_length}
-bins <- rbin_equal_length(mbank, y, age, 10)
-bins 
-
-# plot
-plot(bins)
-```
-
-## Alternatives
-
-- [smbinning](https://CRAN.R-project.org/package=smbinning)
-- [logiBin](https://CRAN.R-project.org/package=logiBin)
-- [woeBinning](https://CRAN.R-project.org/package=woeBinning)
-- [binr](https://CRAN.R-project.org/package=binr)
-
-## Getting Help
-
-If you encounter a bug, please file a minimal reproducible example using 
-[reprex](https://reprex.tidyverse.org/index.html) on GitHub. For questions 
-and clarifications, use [StackOverflow](https://stackoverflow.com/).
-
-## Code of Conduct
-
-Please note that the rbin project is released with a [Contributor Code of Conduct](https://rbin.rsquaredacademy.com/CODE_OF_CONDUCT.html). By contributing to this project, you agree to abide by its terms.
+**Citation:** run `citation("rbin")`. The [authors page](https://rbin.rsquaredacademy.com/authors.html) lists the package authors.
 
 <div data-rsa-signup data-site="rbin.rsquaredacademy.com" data-privacy-url="https://www.rsquaredacademy.com/privacy-policy.html"></div>
